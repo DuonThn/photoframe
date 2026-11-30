@@ -35,7 +35,7 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden;
 <script src="photos.js"></script>
 <script>
 (function () {
-  var DAYS = ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"];
+  var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   var INTERVAL = 30000;      // đổi ảnh mỗi 30 giây
   var REFRESH = 600000;      // quét lại thư mục mỗi 10 phút
   var NIGHT_FROM = 22, NIGHT_TO = 6;  // giờ tối màn hình
@@ -60,7 +60,7 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden;
   function tick() {
     var d = new Date(), h = d.getHours();
     timeEl.textContent = pad(h) + ":" + pad(d.getMinutes());
-    dateEl.textContent = DAYS[d.getDay()] + ", " + d.getDate() + " tháng " + (d.getMonth() + 1);
+    dateEl.textContent = DAYS[d.getDay()] + ", " + d.getDate() + " / " + (d.getMonth() + 1);
     nightEl.style.opacity = (h >= NIGHT_FROM || h < NIGHT_TO) ? NIGHT_LEVEL : "0";
   }
 
