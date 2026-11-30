@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Khung ảnh</title>
+<style>
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden;
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif; color: #fff; }
+.layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0;
+  -webkit-transition: opacity 1.6s ease; transition: opacity 1.6s ease; }
+#shade { position: absolute; left: 0; bottom: 0; width: 100%; height: 38%;
+  background: -webkit-linear-gradient(top, rgba(0,0,0,0), rgba(0,0,0,0.62));
+  background: linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,0.62)); }
+#info { position: absolute; left: 5vmin; bottom: 4.5vmin;
+  text-shadow: 0 1px 10px rgba(0,0,0,0.45); }
+#time { font-size: 14vmin; font-weight: 300; line-height: 1; letter-spacing: -0.02em; }
+#date { font-size: 3.6vmin; font-weight: 400; margin-top: 1.6vmin; opacity: 0.9; }
+#empty { display: none; position: absolute; left: 0; right: 0; top: 42%;
+  text-align: center; font-size: 3.4vmin; line-height: 1.5; color: #9a9a9a; padding: 0 8vmin; }
+#night { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #000;
+  opacity: 0; -webkit-transition: opacity 3s ease; transition: opacity 3s ease; }
+</style>
+</head>
+<body>
+<div id="a" class="layer"></div>
+<div id="b" class="layer"></div>
+<div id="shade"></div>
+<div id="info"><div id="time"></div><div id="date"></div></div>
+<div id="empty">Chưa có ảnh.<br>Thêm tên ảnh vào file photos.js.</div>
+<div id="night"></div>
+
+<script src="photos.js"></script>
+<script>
+(function () {
+  var DAYS = ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"];
+  var INTERVAL = 30000;      // đổi ảnh mỗi 30 giây
+  var REFRESH = 600000;      // quét lại thư mục mỗi 10 phút
+  var NIGHT_FROM = 22, NIGHT_TO = 6;  // giờ tối màn hình
+  var NIGHT_LEVEL = "0.7";
+
+  // Dùng khi mở trên máy tính để thử giao diện (không có app Android)
+  var DEMO = [
+    "linear-gradient(135deg,#1d3557,#457b9d)",
+    "linear-gradient(135deg,#6d597a,#e56b6f)",
+    "linear-gradient(135deg,#2a9d8f,#e9c46a)"
+  ];
+
+  var layers = [document.getElementById("a"), document.getElementById("b")];
+  var timeEl = document.getElementById("time");
+  var dateEl = document.getElementById("date");
+  var emptyEl = document.getElementById("empty");
+  var nightEl = document.getElementById("night");
+  var shown = -1, list = [], key = "", idx = 0, timer = null;
+
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+
+  function tick() {
+    var d = new Date(), h = d.getHours();
+    timeEl.textContent = pad(h) + ":" + pad(d.getMinutes());
+    dateEl.textContent = DAYS[d.getDay()] + ", " + d.getDate() + " tháng " + (d.getMonth() + 1);
+    nightEl.style.opacity = (h >= NIGHT_FROM || h < NIGHT_TO) ? NIGHT_LEVEL : "0";
+  }
+
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)), t = a[i];
+      a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function loadList() {
+    var l = window.PHOTOS ? window.PHOTOS.slice() : DEMO.slice();
+    var k = l.join("|");
+    if (k !== key) { key = k; list = shuffle(l); idx = 0; }
+  }
+
+  function paint(el, src) {
+    el.style.background = src.indexOf("linear-gradient") === 0
+      ? src : 'url("' + src + '") center / cover no-repeat';
+  }
+
+  function swap(src) {
+    var n = shown < 0 ? 0 : 1 - shown;
+    paint(layers[n], src);
+    layers[n].style.opacity = 1;
+    if (shown >= 0) layers[shown].style.opacity = 0;
+    shown = n;
+  }
+
+  function next() {
+    clearTimeout(timer);
+    if (!list.length) {
+      emptyEl.style.display = "block";
+      timer = setTimeout(function () { loadList(); next(); }, 15000);
+      return;
+    }
+    emptyEl.style.display = "none";
+    var src = list[idx % list.length]; idx++;
+    if (src.indexOf("linear-gradient") === 0) {
+      swap(src);
+      timer = setTimeout(next, INTERVAL);
+      return;
+    }
+    var img = new Image();
+    img.onload = function () { swap(src); img = null; timer = setTimeout(next, INTERVAL); };
+    img.onerror = function () { img = null; timer = setTimeout(next, 500); };
+    img.src = src;
+  }
+
+  // Chạm vào màn hình để bật toàn màn hình
+  document.addEventListener("click", function () {
+    var e = document.documentElement;
+    var f = e.webkitRequestFullscreen || e.requestFullscreen;
+    if (f) { try { f.call(e); } catch (x) {} }
+  });
+  // Tải lại trang mỗi 6 giờ để nhận danh sách ảnh mới
+  setTimeout(function () { location.reload(); }, 6 * 3600 * 1000);
+
+  tick();
+  setInterval(tick, 10000);
+  setInterval(loadList, REFRESH);
+  loadList();
+  next();
+})();
+</script>
+</body>
+</html>
